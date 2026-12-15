@@ -1,0 +1,53 @@
+{
+  "request-id": "0b482bd5-c990-4892-ad05-fbb4b5a0ef0e",
+  "version": "2.0.0",
+  "responses": [
+    {
+      "DeviceInfo": [
+        {
+          "cfg_auc": 0,
+          "clb_cfg_battery": 1,
+          "clb_cfg_brightness": 50,
+          "clb_cfg_did": "off",
+          "clb_cfg_door_angle": 50,
+          "clb_cfg_flags": 1287,
+          "clb_cfg_led_brightness": 50,
+          "clb_cfg_open_time": 2,
+          "clb_cfg_petSetting": "[[0,0],[0,0]]",
+          "clb_cfg_rest_api": 1,
+          "clb_cfg_sens_in": 80,
+          "clb_cfg_sens_out": 80,
+          "clb_cfg_sens_rain": 50,
+          "clb_cfg_time_in_off": 59,
+          "clb_cfg_time_in_on": 60,
+          "clb_cfg_time_mode": 24,
+          "clb_cfg_time_out_off": 1185,
+          "clb_cfg_time_out_on": 390,
+          "clb_cfg_timezone": "Europe/Berlin",
+          "clb_cfg_volume": 0,
+          "clb_features": { "zigbee": false },
+          "clb_state_alarm": 0,
+          "clb_state_door_pos": "closed",
+          "clb_state_error": 0,
+          "clb_state_ip": "192.168.0.10",
+          "clb_state_opmode": "on",
+          "clb_state_power": "mains",
+          "clb_state_sense_raining": "no_sensor",
+          "clb_state_version": "0.1.20",
+          "components": [
+            ["intern", "petWALK Door", true, "petwalk", "intern", "", "4.2", "1.0", "", "", true, []]
+          ],
+          "device_name": "pw_clb_v2_12345A67B8900000",
+          "pets": [
+            ["d1c87845-c3f3-421e-9937-132744b6a801", "Garfield", "cat", { "in": "default", "out": "default" }, 1700000000],
+            ["edd68702-0bce-46a2-a1dd-57222aba3eb1", "Tom", "cat", { "in": "default", "out": "default" }, 1700000001, true],
+            ["00000000-0000-0000-0000-000000000000", null, null, null, 0]
+          ],
+          "serial": "12345A67B8900000",
+          "sw_version": "0.1.20",
+          "ws_version": "2.0.0"
+        }
+      ]
+    }
+  ]
+}

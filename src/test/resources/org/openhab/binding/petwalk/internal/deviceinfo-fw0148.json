@@ -1,0 +1,146 @@
+{
+ "request-id": "00000000-0000-0000-0000-000000000000",
+ "responses": [
+  {
+   "DeviceInfo": [
+    {
+     "cfg_auc": 1,
+     "clb_cfg_battery": 1,
+     "clb_cfg_brightness": 50,
+     "clb_cfg_did": "off",
+     "clb_cfg_door_angle": 50,
+     "clb_cfg_flags": 259,
+     "clb_cfg_led_brightness": 5,
+     "clb_cfg_open_time": 28,
+     "clb_cfg_petSetting": "[[0,0],[2,2],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]]",
+     "clb_cfg_rest_api": 1,
+     "clb_cfg_sens_in": 95,
+     "clb_cfg_sens_out": 95,
+     "clb_cfg_sens_rain": 50,
+     "clb_cfg_time_in_off": 0,
+     "clb_cfg_time_in_on": 0,
+     "clb_cfg_time_mode": 24,
+     "clb_cfg_time_out_off": 0,
+     "clb_cfg_time_out_on": 0,
+     "clb_cfg_timezone": "Europe/Berlin",
+     "clb_cfg_volume": 0,
+     "clb_features": {
+      "zigbee": false
+     },
+     "clb_state_alarm": 0,
+     "clb_state_door_pos": "closed",
+     "clb_state_error": 0,
+     "clb_state_ip": "192.168.0.10",
+     "clb_state_opmode": "on",
+     "clb_state_power": "mains",
+     "clb_state_rfid": 1,
+     "clb_state_sense_raining": "no_sensor",
+     "clb_state_version": "0.1.48",
+     "components": [
+      [
+       "intern",
+       "petWALK Door",
+       false,
+       "petwalk",
+       "intern",
+       "",
+       "5.3",
+       "1.0",
+       "outside",
+       "extern",
+       "online",
+       [
+        null,
+        "00000000-0000-4000-8000-000000000002",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+       ]
+      ]
+     ],
+     "device_name": "pw_clb_v2_00000X00P0000000",
+     "pets": [
+      [
+       "00000000-0000-4000-8000-000000000000",
+       null,
+       null,
+       null,
+       15,
+       true
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001",
+       null,
+       null,
+       null,
+       15,
+       true
+      ],
+      [
+       "00000000-0000-4000-8000-000000000002",
+       "Mimi",
+       "cat",
+       {
+        "in": "always",
+        "out": "always"
+       },
+       1795068018,
+       null
+      ],
+      [
+       "00000000-0000-4000-8000-000000000003",
+       null,
+       null,
+       null,
+       15,
+       true
+      ],
+      [
+       "00000000-0000-4000-8000-000000000004",
+       null,
+       null,
+       null,
+       15,
+       true
+      ],
+      [
+       "00000000-0000-4000-8000-000000000005",
+       null,
+       null,
+       null,
+       15,
+       true
+      ],
+      [
+       "00000000-0000-4000-8000-000000000006",
+       null,
+       null,
+       null,
+       1795068019,
+       true
+      ]
+     ],
+     "serial": "00000X00P0000000",
+     "sw_version": "0.1.48",
+     "ws_version": "2.0.0"
+    }
+   ]
+  }
+ ],
+ "version": "2.0.0"
+}

@@ -1,0 +1,13 @@
+# Build output
+target/
+
+# Protocol probe captures (contain personal data: serial number, IP, pet names)
+petwalk-capture-*/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/

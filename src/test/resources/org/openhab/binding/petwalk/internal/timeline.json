@@ -1,0 +1,41 @@
+[
+  {
+    "id": 58755526,
+    "event_type": "open",
+    "event_source": "DOOR",
+    "pet": { "id": "e64226a5-a435-4fbe-98f3-83258041e4ea", "Name": "Cat1", "species": 0 },
+    "date": "2023-12-06T19:22:26",
+    "properties": {
+      "rfid_index": 0,
+      "direction": "OUT",
+      "localComponentId": "intern",
+      "pet": { "id": "e64226a5-a435-4fbe-98f3-83258041e4ea", "name": "Cat1" }
+    }
+  },
+  {
+    "id": 58755540,
+    "event_type": "close",
+    "event_source": "DOOR",
+    "pet": null,
+    "date": "2023-12-06T19:22:43",
+    "properties": {}
+  },
+  {
+    "id": 58755636,
+    "event_type": "open",
+    "event_source": "DOOR",
+    "pet": { "id": "45d62731-8bae-4483-9a5e-6f7404b6870a", "Name": "Cat2", "species": 1 },
+    "date": "2023-12-06T19:24:22",
+    "properties": { "rfid_index": 1, "direction": "in", "localComponentId": "intern" }
+  },
+  {
+    "id": 58755700,
+    "event_type": "open",
+    "event_source": "DOOR",
+    "pet": null,
+    "date": "2023-12-06T19:30:00",
+    "properties": { "direction": "OUT" }
+  },
+  { "event_type": "open", "date": "2023-12-06T19:31:00" },
+  { "id": 58755800, "event_type": "online", "event_source": "DOOR", "date": "not a date" }
+]

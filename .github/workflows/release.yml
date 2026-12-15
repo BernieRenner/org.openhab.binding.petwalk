@@ -1,0 +1,37 @@
+# Builds the binding when a version tag (e.g. v5.2.0) is pushed and attaches the JAR to a GitHub release.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Set version from tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mvn -B -q org.codehaus.mojo:versions-maven-plugin:2.17.1:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+
+      - name: Build and test
+        run: mvn -B clean package
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: target/org.openhab.binding.petwalk-${{ env.VERSION }}.jar
+          generate_release_notes: true

@@ -1,0 +1,501 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<thing:thing-descriptions bindingId="petwalk"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:thing="https://openhab.org/schemas/thing-description/v1.0.0"
+	xsi:schemaLocation="https://openhab.org/schemas/thing-description/v1.0.0 https://openhab.org/schemas/thing-description-1.0.0.xsd">
+
+	<!-- ================= Door ================= -->
+	<bridge-type id="door">
+		<label>petWALK Door</label>
+		<description>petWALK pet door with petWALK.control module. Controlled locally; pet passages and presence optionally
+			from the petWALK cloud.</description>
+		<semantic-equipment-tag>Door</semantic-equipment-tag>
+
+		<channel-groups>
+			<channel-group id="control" typeId="control"/>
+			<channel-group id="modes" typeId="modes"/>
+			<channel-group id="settings" typeId="settings"/>
+			<channel-group id="schedule" typeId="schedule"/>
+			<channel-group id="status" typeId="status"/>
+			<channel-group id="events" typeId="events"/>
+		</channel-groups>
+
+		<properties>
+			<property name="vendor">petWALK</property>
+		</properties>
+		<representation-property>thingName</representation-property>
+
+		<config-description>
+			<parameter-group name="local">
+				<label>Local Connection</label>
+			</parameter-group>
+			<parameter-group name="cloud">
+				<label>Cloud (optional)</label>
+				<description>petWALK app account for pet passages, pet presence and firmware information. Leave empty to use
+					the door locally only.</description>
+			</parameter-group>
+
+			<parameter name="host" type="text" groupName="local">
+				<context>network-address</context>
+				<label>Host</label>
+				<description>IP address or host name of the petWALK.control module. The local REST API must be enabled in the
+					petWALK app (Advanced Settings > REST API). Leave empty for cloud events only.</description>
+			</parameter>
+			<parameter name="useWebSocket" type="boolean" groupName="local">
+				<label>Use WebSocket</label>
+				<description>Use the local WebSocket (port 1234) for live updates and advanced settings.</description>
+				<default>true</default>
+			</parameter>
+			<parameter name="pollInterval" type="integer" min="5" unit="s" groupName="local">
+				<label>Poll Interval</label>
+				<description>Interval of connection checks. Without WebSocket the REST API is polled with this interval.</description>
+				<default>15</default>
+			</parameter>
+			<parameter name="restPort" type="integer" min="1" max="65535" groupName="local">
+				<label>REST Port</label>
+				<default>8080</default>
+				<advanced>true</advanced>
+			</parameter>
+			<parameter name="wsPort" type="integer" min="1" max="65535" groupName="local">
+				<label>WebSocket Port</label>
+				<default>1234</default>
+				<advanced>true</advanced>
+			</parameter>
+
+			<parameter name="cloudUsername" type="text" groupName="cloud">
+				<label>Username</label>
+				<description>User name or e-mail address of the petWALK app account.</description>
+			</parameter>
+			<parameter name="cloudPassword" type="text" groupName="cloud">
+				<context>password</context>
+				<label>Password</label>
+			</parameter>
+			<parameter name="eventInterval" type="integer" min="30" unit="s" groupName="cloud">
+				<label>Event Interval</label>
+				<description>Interval for polling pet passages from the cloud.</description>
+				<default>60</default>
+			</parameter>
+			<parameter name="historyDays" type="integer" min="1" max="30" groupName="cloud">
+				<label>History Days</label>
+				<description>Days of event history loaded at start-up to restore pet presence.</description>
+				<default>7</default>
+				<advanced>true</advanced>
+			</parameter>
+			<parameter name="deviceId" type="integer" groupName="cloud">
+				<label>Cloud Device ID</label>
+				<description>Numeric ID of the door in the cloud. Determined automatically; only needed if the account has
+					several doors and the log asks for it.</description>
+				<advanced>true</advanced>
+			</parameter>
+			<parameter name="clientVersion" type="text" groupName="cloud">
+				<label>Client Version</label>
+				<description>App version sent to the cloud API.</description>
+				<default>1.5.4</default>
+				<advanced>true</advanced>
+			</parameter>
+		</config-description>
+	</bridge-type>
+
+	<!-- ================= Pet ================= -->
+	<thing-type id="pet">
+		<supported-bridge-type-refs>
+			<bridge-type-ref id="door"/>
+		</supported-bridge-type-refs>
+
+		<label>Pet</label>
+		<description>A pet using the door. Presence and passages require the cloud account on the door.</description>
+
+		<channels>
+			<channel id="presence" typeId="presence"/>
+			<channel id="last-direction" typeId="direction"/>
+			<channel id="last-passage" typeId="last-passage"/>
+			<channel id="passage" typeId="passage"/>
+			<channel id="access-in" typeId="pet-access">
+				<label>Access In</label>
+				<description>Pet specific access setting for the "in" direction as reported by the door.</description>
+			</channel>
+			<channel id="access-out" typeId="pet-access">
+				<label>Access Out</label>
+				<description>Pet specific access setting for the "out" direction as reported by the door.</description>
+			</channel>
+		</channels>
+
+		<representation-property>petId</representation-property>
+
+		<config-description>
+			<parameter name="petId" type="text" required="true">
+				<label>Pet ID</label>
+				<description>ID (UUID) of the pet, filled by discovery.</description>
+			</parameter>
+		</config-description>
+	</thing-type>
+
+	<!-- ================= Channel groups ================= -->
+	<channel-group-type id="control">
+		<label>Control</label>
+		<channels>
+			<channel id="door" typeId="door"/>
+			<channel id="door-state" typeId="door-state"/>
+			<channel id="system" typeId="system"/>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="modes">
+		<label>Modes</label>
+		<channels>
+			<channel id="motion-in" typeId="mode">
+				<label>Motion Sensor In</label>
+				<description>Motion sensor "in" (REST API mode motion_in).</description>
+			</channel>
+			<channel id="motion-out" typeId="mode">
+				<label>Motion Sensor Out</label>
+				<description>Motion sensor "out" (REST API mode motion_out).</description>
+			</channel>
+			<channel id="rfid" typeId="mode">
+				<label>RFID</label>
+				<description>RFID access control.</description>
+			</channel>
+			<channel id="time" typeId="mode">
+				<label>Time Control</label>
+				<description>Time schedule.</description>
+			</channel>
+			<channel id="brightness-sensor" typeId="mode">
+				<label>Brightness Sensor</label>
+				<description>Brightness (darkness) sensor.</description>
+			</channel>
+			<channel id="rain-sensor" typeId="advanced-mode">
+				<label>Rain Sensor</label>
+				<description>Rain sensor (requires the WebSocket).</description>
+			</channel>
+			<channel id="mute" typeId="advanced-mode">
+				<label>Mute</label>
+				<description>Mute the door sounds (requires the WebSocket).</description>
+			</channel>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="settings">
+		<label>Settings</label>
+		<description>Advanced door settings, require the WebSocket.</description>
+		<channels>
+			<channel id="open-time" typeId="open-time"/>
+			<channel id="door-angle" typeId="door-angle"/>
+			<channel id="sensitivity-in" typeId="percent-setting">
+				<label>Sensitivity In</label>
+				<description>Sensitivity of the motion sensor "in" (clb_cfg_sens_in).</description>
+			</channel>
+			<channel id="sensitivity-out" typeId="percent-setting">
+				<label>Sensitivity Out</label>
+				<description>Sensitivity of the motion sensor "out" (clb_cfg_sens_out).</description>
+			</channel>
+			<channel id="rain-sensitivity" typeId="percent-setting">
+				<label>Rain Sensitivity</label>
+			</channel>
+			<channel id="brightness-threshold" typeId="percent-setting">
+				<label>Brightness Threshold</label>
+				<description>Brightness threshold of the darkness sensor.</description>
+			</channel>
+			<channel id="led-brightness" typeId="percent-setting">
+				<label>LED Brightness</label>
+			</channel>
+			<channel id="volume" typeId="volume"/>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="schedule">
+		<label>Time Schedule</label>
+		<description>Time control settings (HH:mm), require the WebSocket.</description>
+		<channels>
+			<channel id="time-in-on" typeId="schedule-time">
+				<label>In - From</label>
+				<description>Start of the "in" period (clb_cfg_time_in_on).</description>
+			</channel>
+			<channel id="time-in-off" typeId="schedule-time">
+				<label>In - Until</label>
+				<description>End of the "in" period (clb_cfg_time_in_off).</description>
+			</channel>
+			<channel id="time-out-on" typeId="schedule-time">
+				<label>Out - From</label>
+				<description>Start of the "out" period (clb_cfg_time_out_on).</description>
+			</channel>
+			<channel id="time-out-off" typeId="schedule-time">
+				<label>Out - Until</label>
+				<description>End of the "out" period (clb_cfg_time_out_off).</description>
+			</channel>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="status">
+		<label>Status</label>
+		<channels>
+			<channel id="power-source" typeId="power-source"/>
+			<channel id="rain-state" typeId="rain-state"/>
+			<channel id="error-code" typeId="error-code"/>
+			<channel id="alarm" typeId="alarm"/>
+			<channel id="update-available" typeId="update-available"/>
+			<channel id="target-firmware" typeId="target-firmware"/>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="events">
+		<label>Events</label>
+		<description>Door events from the petWALK cloud (requires the cloud account).</description>
+		<channels>
+			<channel id="last-event" typeId="last-event"/>
+			<channel id="last-event-time" typeId="last-event-time"/>
+			<channel id="last-pet" typeId="last-pet"/>
+			<channel id="last-direction" typeId="direction"/>
+			<channel id="passage" typeId="passage"/>
+		</channels>
+	</channel-group-type>
+
+	<!-- ================= Channel types ================= -->
+	<channel-type id="door">
+		<item-type>Switch</item-type>
+		<label>Door Open</label>
+		<description>ON opens the door and keeps it open, OFF closes it.</description>
+		<category>Door</category>
+		<tags>
+			<tag>Switch</tag>
+			<tag>OpenState</tag>
+		</tags>
+		<autoUpdatePolicy>veto</autoUpdatePolicy>
+	</channel-type>
+
+	<channel-type id="door-state">
+		<item-type>Contact</item-type>
+		<label>Door State</label>
+		<category>Door</category>
+		<tags>
+			<tag>Status</tag>
+			<tag>OpenState</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="system">
+		<item-type>Switch</item-type>
+		<label>System</label>
+		<description>Turns the door system on or off.</description>
+		<category>Switch</category>
+		<tags>
+			<tag>Switch</tag>
+			<tag>Power</tag>
+		</tags>
+	</channel-type>
+
+	<channel-type id="mode">
+		<item-type>Switch</item-type>
+		<label>Mode</label>
+		<tags>
+			<tag>Switch</tag>
+		</tags>
+	</channel-type>
+
+	<channel-type id="advanced-mode" advanced="true">
+		<item-type>Switch</item-type>
+		<label>Mode</label>
+		<tags>
+			<tag>Switch</tag>
+		</tags>
+	</channel-type>
+
+	<channel-type id="open-time" advanced="true">
+		<item-type unitHint="s">Number:Time</item-type>
+		<label>Open Time</label>
+		<description>Time the door stays open after a passage.</description>
+		<tags>
+			<tag>Setpoint</tag>
+			<tag>Duration</tag>
+		</tags>
+		<state min="2" max="99" step="1" pattern="%d %unit%"/>
+	</channel-type>
+
+	<channel-type id="door-angle" advanced="true">
+		<item-type>Number</item-type>
+		<label>Opening Angle</label>
+		<tags>
+			<tag>Setpoint</tag>
+		</tags>
+		<state min="2" max="99" step="1" pattern="%d"/>
+	</channel-type>
+
+	<channel-type id="percent-setting" advanced="true">
+		<item-type>Dimmer</item-type>
+		<label>Setting</label>
+		<tags>
+			<tag>Setpoint</tag>
+		</tags>
+		<state min="0" max="100" step="1" pattern="%d %%"/>
+	</channel-type>
+
+	<channel-type id="volume" advanced="true">
+		<item-type>Number</item-type>
+		<label>Signal Volume</label>
+		<tags>
+			<tag>Setpoint</tag>
+			<tag>SoundVolume</tag>
+		</tags>
+		<state min="0" max="4" step="1" pattern="%d"/>
+	</channel-type>
+
+	<channel-type id="schedule-time" advanced="true">
+		<item-type>String</item-type>
+		<label>Time</label>
+		<description>Time of day (HH:mm).</description>
+		<state pattern="%s"/>
+	</channel-type>
+
+	<channel-type id="power-source">
+		<item-type>String</item-type>
+		<label>Power Source</label>
+		<category>Energy</category>
+		<tags>
+			<tag>Status</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="rain-state" advanced="true">
+		<item-type>String</item-type>
+		<label>Rain Sensor State</label>
+		<category>Rain</category>
+		<tags>
+			<tag>Status</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="error-code" advanced="true">
+		<item-type>Number</item-type>
+		<label>Error Code</label>
+		<category>Error</category>
+		<tags>
+			<tag>Alarm</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="alarm" advanced="true">
+		<item-type>Number</item-type>
+		<label>Alarm</label>
+		<category>Alarm</category>
+		<tags>
+			<tag>Alarm</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="update-available" advanced="true">
+		<item-type>Switch</item-type>
+		<label>Firmware Update Available</label>
+		<tags>
+			<tag>Status</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="target-firmware" advanced="true">
+		<item-type>String</item-type>
+		<label>Available Firmware</label>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="last-event">
+		<item-type>String</item-type>
+		<label>Last Event</label>
+		<tags>
+			<tag>Status</tag>
+		</tags>
+		<state readOnly="true">
+			<options>
+				<option value="open">Open</option>
+				<option value="close">Close</option>
+				<option value="online">Online</option>
+				<option value="offline">Offline</option>
+				<option value="on">On</option>
+				<option value="off">Off</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<channel-type id="last-event-time">
+		<item-type>DateTime</item-type>
+		<label>Last Event Time</label>
+		<category>Time</category>
+		<tags>
+			<tag>Status</tag>
+			<tag>Timestamp</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="last-pet">
+		<item-type>String</item-type>
+		<label>Last Pet</label>
+		<description>Name of the pet of the last passage ("unknown" if not identified).</description>
+		<tags>
+			<tag>Status</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="direction">
+		<item-type>String</item-type>
+		<label>Last Direction</label>
+		<tags>
+			<tag>Status</tag>
+		</tags>
+		<state readOnly="true">
+			<options>
+				<option value="IN">In</option>
+				<option value="OUT">Out</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<channel-type id="presence">
+		<item-type>Switch</item-type>
+		<label>Presence</label>
+		<description>ON when the pet's last passage was inwards.</description>
+		<category>Presence</category>
+		<tags>
+			<tag>Status</tag>
+			<tag>Presence</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="last-passage">
+		<item-type>DateTime</item-type>
+		<label>Last Passage</label>
+		<category>Time</category>
+		<tags>
+			<tag>Status</tag>
+			<tag>Timestamp</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="pet-access" advanced="true">
+		<item-type>String</item-type>
+		<label>Access</label>
+		<tags>
+			<tag>Status</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="passage">
+		<kind>trigger</kind>
+		<label>Passage</label>
+		<description>Triggered with IN or OUT when a pet passes the door.</description>
+		<event>
+			<options>
+				<option value="IN">In</option>
+				<option value="OUT">Out</option>
+			</options>
+		</event>
+	</channel-type>
+
+</thing:thing-descriptions>

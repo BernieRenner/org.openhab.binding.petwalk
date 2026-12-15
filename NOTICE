@@ -1,0 +1,24 @@
+This is a standalone add-on for openHAB (https://www.openhab.org).
+It follows the openHAB add-on structure but is not part of the official
+openhab-addons repository.
+
+== Declared Project Licenses
+
+This program and the accompanying materials are made available under the terms
+of the Eclipse Public License 2.0 which is available at
+https://www.eclipse.org/legal/epl-2.0/.
+
+== Source Code
+
+The source code is published in this repository.
+
+== Third-party Content
+
+The protocol knowledge for the undocumented local WebSocket and the cloud API was
+derived from the MIT-licensed pypetwalk project (https://github.com/p0l0/pypetwalk)
+and from observing the official petWALK web application. No code was copied.
+
+petWALK and the petWALK logo (doc/petwalk.png, doc/petwalk-dark.png) are
+registered trademarks of petWALK Solutions GmbH. They are used only to identify
+the supported product. This binding is not affiliated with, sponsored or
+endorsed by petWALK.
