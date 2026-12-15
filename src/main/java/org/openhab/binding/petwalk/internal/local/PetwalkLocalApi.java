@@ -12,19 +12,16 @@
  */
 package org.openhab.binding.petwalk.internal.local;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.time.Duration;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.eclipse.jdt.annotation.Nullable;
-import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.ContentResponse;
-import org.eclipse.jetty.client.api.Request;
-import org.eclipse.jetty.client.util.StringContentProvider;
-import org.eclipse.jetty.http.HttpMethod;
 import org.openhab.binding.petwalk.internal.PetwalkException;
+import org.openhab.binding.petwalk.internal.PetwalkHttp;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,7 +50,7 @@ public class PetwalkLocalApi {
     public static final String STATE_DOOR = "door";
     public static final String STATE_SYSTEM = "system";
 
-    private static final int TIMEOUT_SECONDS = 10;
+    private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
     private final Logger logger = LoggerFactory.getLogger(PetwalkLocalApi.class);
     private final HttpClient httpClient;
@@ -86,12 +83,12 @@ public class PetwalkLocalApi {
     }
 
     private JsonObject getObject(String path) throws PetwalkException {
-        ContentResponse response = send(httpClient.newRequest(baseUrl + path).method(HttpMethod.GET));
-        String content = new String(response.getContent(), StandardCharsets.UTF_8);
-        logger.trace("GET {} -> {} {}", path, response.getStatus(), content);
-        if (response.getStatus() != 200) {
-            throw new PetwalkException("GET " + path + " returned HTTP " + response.getStatus(), response.getStatus(),
-                    null);
+        HttpResponse<String> response = send(request(path).GET().build());
+        String content = response.body();
+        int status = response.statusCode();
+        logger.trace("GET {} -> {} {}", path, status, content);
+        if (status != 200) {
+            throw new PetwalkException("GET " + path + " returned HTTP " + status, status, null);
         }
         try {
             JsonElement json = JsonParser.parseString(content);
@@ -106,35 +103,25 @@ public class PetwalkLocalApi {
 
     private void put(String path, JsonObject body) throws PetwalkException {
         String json = body.toString();
-        ContentResponse response = send(httpClient.newRequest(baseUrl + path).method(HttpMethod.PUT)
-                .content(new StringContentProvider("application/json", json, StandardCharsets.UTF_8)));
-        logger.debug("PUT {} {} -> HTTP {}", path, json, response.getStatus());
+        HttpResponse<String> response = send(request(path).header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8)).build());
+        int status = response.statusCode();
+        logger.debug("PUT {} {} -> HTTP {}", path, json, status);
         // the API documents 202 Accepted, accept any 2xx
-        if (response.getStatus() < 200 || response.getStatus() >= 300) {
-            throw new PetwalkException("PUT " + path + " " + json + " returned HTTP " + response.getStatus(),
-                    response.getStatus(), null);
+        if (status < 200 || status >= 300) {
+            throw new PetwalkException("PUT " + path + " " + json + " returned HTTP " + status, status, null);
         }
     }
 
-    private ContentResponse send(Request request) throws PetwalkException {
+    private HttpRequest.Builder request(String path) throws PetwalkException {
         try {
-            return request.timeout(TIMEOUT_SECONDS, TimeUnit.SECONDS).send();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new PetwalkException("Interrupted", e);
-        } catch (TimeoutException e) {
-            throw new PetwalkException("Timeout connecting to " + baseUrl, e);
-        } catch (ExecutionException e) {
-            Throwable cause = e.getCause();
-            throw new PetwalkException("Cannot reach " + baseUrl + ": " + message(cause), cause);
+            return HttpRequest.newBuilder(URI.create(baseUrl + path)).timeout(TIMEOUT);
+        } catch (IllegalArgumentException e) {
+            throw new PetwalkException("Invalid address " + baseUrl + ": " + e.getMessage(), e);
         }
     }
 
-    private static String message(@Nullable Throwable t) {
-        if (t == null) {
-            return "unknown error";
-        }
-        String message = t.getMessage();
-        return message == null ? t.getClass().getSimpleName() : message;
+    private HttpResponse<String> send(HttpRequest request) throws PetwalkException {
+        return PetwalkHttp.send(httpClient, request, baseUrl);
     }
 }

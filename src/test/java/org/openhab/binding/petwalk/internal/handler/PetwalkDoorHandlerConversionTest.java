@@ -18,7 +18,6 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.junit.jupiter.api.Test;
 import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.OnOffType;
-import org.openhab.core.library.types.OpenClosedType;
 import org.openhab.core.library.types.PercentType;
 import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.library.types.StringType;
@@ -36,7 +35,7 @@ class PetwalkDoorHandlerConversionTest {
     void convertsBooleans() {
         assertTrue(PetwalkDoorHandler.toBoolean(OnOffType.ON));
         assertFalse(PetwalkDoorHandler.toBoolean(OnOffType.OFF));
-        assertTrue(PetwalkDoorHandler.toBoolean(OpenClosedType.OPEN));
+        assertTrue(PetwalkDoorHandler.toBoolean(new StringType("OPEN")));
         assertFalse(PetwalkDoorHandler.toBoolean(new StringType("closed")));
         assertThrows(IllegalArgumentException.class, () -> PetwalkDoorHandler.toBoolean(new StringType("maybe")));
     }

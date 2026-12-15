@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/openHAB-5.2%2B-e64a19?logo=openhab&logoColor=white" alt="openHAB 5.2+">
+  <img src="https://img.shields.io/badge/openHAB-5.2%20%7C%205.3-e64a19?logo=openhab&logoColor=white" alt="openHAB 5.2 | 5.3">
   <img src="https://img.shields.io/badge/Java-21-007396" alt="Java 21">
   <img src="https://img.shields.io/badge/License-EPL--2.0-blue" alt="License: EPL-2.0">
 </p>
@@ -62,7 +62,7 @@ The binding talks to the door directly. It uses the official local REST API, plu
 ## Requirements
 
 - A petWALK door with the **petWALK.control** module, firmware 1.1 or later
-- openHAB **5.2** or later
+- openHAB **5.2** or **5.3**. openHAB 5.3 needs binding 1.1.0 or later; 1.0.0 runs on 5.2 only.
 - The **local REST API enabled** on the door (see below)
 - openHAB must reach the door on TCP **8080** (REST) and **1234** (WebSocket)
 - Optional: your petWALK app login for pet passages and presence. Two-factor authentication isn't supported.
@@ -297,6 +297,12 @@ You need JDK 21 and Maven 3.9 or later.
 ```
 
 The JAR is written to `target/`. Use `org.openhab.binding.petwalk-<version>.jar`, not the `-sources` JAR.
+
+The JAR is built against openHAB 5.2 and also runs on 5.3, because the binding uses the JDK HTTP and WebSocket client instead of openHAB's Jetty (Jetty 9 in 5.2, Jetty 12 in 5.3). To check that the code still compiles and passes the tests against openHAB 5.3, run:
+
+```bash
+mvn -P openhab-5.3 clean verify
+```
 
 **Releasing:** push a tag such as `v1.0.0`. GitHub Actions then builds the JAR with that version and attaches it to a new release.
 

@@ -14,6 +14,7 @@ package org.openhab.binding.petwalk.internal.handler;
 
 import static org.openhab.binding.petwalk.internal.PetwalkBindingConstants.*;
 
+import java.net.http.HttpClient;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -29,8 +30,6 @@ import java.util.concurrent.TimeUnit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.websocket.client.WebSocketClient;
 import org.openhab.binding.petwalk.internal.PetwalkException;
 import org.openhab.binding.petwalk.internal.cloud.CognitoAuthenticator;
 import org.openhab.binding.petwalk.internal.cloud.PetwalkAuthenticationException;
@@ -116,7 +115,6 @@ public class PetwalkDoorHandler extends BaseBridgeHandler
 
     private final Logger logger = LoggerFactory.getLogger(PetwalkDoorHandler.class);
     private final HttpClient httpClient;
-    private final WebSocketClient webSocketClient;
     private final Object pollLock = new Object();
 
     private DoorConfiguration config = new DoorConfiguration();
@@ -141,10 +139,9 @@ public class PetwalkDoorHandler extends BaseBridgeHandler
     private volatile Instant lastDeviceInfoRequest = Instant.EPOCH;
     private volatile Instant lastRestRead = Instant.EPOCH;
 
-    public PetwalkDoorHandler(Bridge bridge, HttpClient httpClient, WebSocketClient webSocketClient) {
+    public PetwalkDoorHandler(Bridge bridge, HttpClient httpClient) {
         super(bridge);
         this.httpClient = httpClient;
-        this.webSocketClient = webSocketClient;
     }
 
     // ---- lifecycle ----
@@ -169,7 +166,7 @@ public class PetwalkDoorHandler extends BaseBridgeHandler
         if (config.hasHost()) {
             String host = config.host.trim();
             localApi = new PetwalkLocalApi(httpClient, host, config.restPort);
-            webSocket = config.useWebSocket ? new PetwalkWebSocket(webSocketClient, host, config.wsPort, this) : null;
+            webSocket = config.useWebSocket ? new PetwalkWebSocket(httpClient, host, config.wsPort, this) : null;
         } else {
             localApi = null;
             webSocket = null;
@@ -813,15 +810,13 @@ public class PetwalkDoorHandler extends BaseBridgeHandler
         if (command instanceof OnOffType onOff) {
             return onOff == OnOffType.ON;
         }
-        if (command instanceof OpenClosedType openClosed) {
-            return openClosed == OpenClosedType.OPEN;
-        }
         if (command instanceof UpDownType upDown) {
             return upDown == UpDownType.UP;
         }
         if (command instanceof DecimalType decimal) {
             return decimal.intValue() != 0;
         }
+        // also covers OPEN/CLOSED (OpenClosedType is no Command since openHAB 5.3)
         Boolean value = PetwalkJson.asBoolean(new JsonPrimitive(command.toFullString()));
         if (value == null) {
             throw new IllegalArgumentException("Cannot interpret '" + command + "' as on/off");

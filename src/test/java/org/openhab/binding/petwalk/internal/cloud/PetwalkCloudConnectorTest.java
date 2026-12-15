@@ -14,12 +14,12 @@ package org.openhab.binding.petwalk.internal.cloud;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.net.http.HttpClient;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.eclipse.jetty.client.HttpClient;
 import org.junit.jupiter.api.Test;
 import org.openhab.binding.petwalk.internal.PetwalkException;
 import org.openhab.binding.petwalk.internal.model.CloudDevice;
@@ -34,6 +34,8 @@ import org.openhab.binding.petwalk.internal.model.UpdateState;
 @NonNullByDefault
 class PetwalkCloudConnectorTest {
 
+    private static final HttpClient HTTP_CLIENT = HttpClient.newHttpClient();
+
     private static class FakeApi extends PetwalkCloudApi {
         List<CloudDevice> devices = List.of();
         List<UpdateState> updateStates = List.of();
@@ -41,8 +43,8 @@ class PetwalkCloudConnectorTest {
         final List<String> calls = new ArrayList<>();
 
         FakeApi() {
-            super(new HttpClient(), new CognitoAuthenticator(new HttpClient(), "eu-west-1", "eu-west-1_x", "c", "u",
-                    "p"), "https://example.invalid/", "1.0");
+            super(HTTP_CLIENT, new CognitoAuthenticator(HTTP_CLIENT, "eu-west-1", "eu-west-1_x", "c", "u", "p"),
+                    "https://example.invalid/", "1.0");
         }
 
         @Override

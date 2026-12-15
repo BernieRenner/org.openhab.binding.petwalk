@@ -13,19 +13,18 @@
 package org.openhab.binding.petwalk.internal.cloud;
 
 import java.math.BigInteger;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.ContentResponse;
-import org.eclipse.jetty.client.util.StringContentProvider;
-import org.eclipse.jetty.http.HttpMethod;
 import org.openhab.binding.petwalk.internal.PetwalkException;
+import org.openhab.binding.petwalk.internal.PetwalkHttp;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -54,11 +53,11 @@ public class CognitoAuthenticator {
 
     private static final String TARGET_PREFIX = "AWSCognitoIdentityProviderService.";
     private static final String CONTENT_TYPE = "application/x-amz-json-1.1";
-    private static final int TIMEOUT_SECONDS = 30;
+    private static final Duration TIMEOUT = Duration.ofSeconds(30);
 
     private final Logger logger = LoggerFactory.getLogger(CognitoAuthenticator.class);
     private final HttpClient httpClient;
-    private final String endpoint;
+    private final URI endpoint;
     private final String userPoolId;
     private final String clientId;
     private final String username;
@@ -70,7 +69,7 @@ public class CognitoAuthenticator {
     public CognitoAuthenticator(HttpClient httpClient, String region, String userPoolId, String clientId,
             String username, String password) {
         this.httpClient = httpClient;
-        this.endpoint = "https://cognito-idp." + region + ".amazonaws.com/";
+        this.endpoint = URI.create("https://cognito-idp." + region + ".amazonaws.com/");
         this.userPoolId = userPoolId;
         this.clientId = clientId;
         this.username = username.trim();
@@ -192,19 +191,12 @@ public class CognitoAuthenticator {
     }
 
     private JsonObject call(String action, JsonObject body) throws PetwalkException {
-        ContentResponse response;
-        try {
-            response = httpClient.newRequest(endpoint).method(HttpMethod.POST)
-                    .header("X-Amz-Target", TARGET_PREFIX + action)
-                    .content(new StringContentProvider(CONTENT_TYPE, body.toString(), StandardCharsets.UTF_8))
-                    .timeout(TIMEOUT_SECONDS, TimeUnit.SECONDS).send();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new PetwalkException("Interrupted", e);
-        } catch (TimeoutException | ExecutionException e) {
-            throw new PetwalkException("Cannot reach AWS Cognito: " + e.getMessage(), e);
-        }
-        String content = new String(response.getContent(), StandardCharsets.UTF_8);
+        HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(TIMEOUT)
+                .header("X-Amz-Target", TARGET_PREFIX + action).header("Content-Type", CONTENT_TYPE)
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8)).build();
+        HttpResponse<String> response = PetwalkHttp.send(httpClient, request, "AWS Cognito");
+        String content = response.body();
+        int status = response.statusCode();
         JsonObject json;
         try {
             JsonElement element = JsonParser.parseString(content);
@@ -212,15 +204,15 @@ public class CognitoAuthenticator {
         } catch (JsonParseException e) {
             json = new JsonObject();
         }
-        if (response.getStatus() != 200) {
+        if (status != 200) {
             String type = String.valueOf(string(json, "__type"));
             String message = String.valueOf(string(json, "message"));
             if (type.contains("NotAuthorized") || type.contains("UserNotFound") || type.contains("UserNotConfirmed")
                     || type.contains("PasswordResetRequired")) {
                 throw new PetwalkAuthenticationException("Login rejected: " + message);
             }
-            throw new PetwalkException("Cognito " + action + " failed: HTTP " + response.getStatus() + " " + type + " "
-                    + message, response.getStatus(), null);
+            throw new PetwalkException("Cognito " + action + " failed: HTTP " + status + " " + type + " " + message,
+                    status, null);
         }
         return json;
     }

@@ -12,17 +12,16 @@
  */
 package org.openhab.binding.petwalk.internal.cloud;
 
-import java.nio.charset.StandardCharsets;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.ContentResponse;
-import org.eclipse.jetty.http.HttpMethod;
 import org.openhab.binding.petwalk.internal.PetwalkException;
+import org.openhab.binding.petwalk.internal.PetwalkHttp;
 import org.openhab.binding.petwalk.internal.model.CloudDevice;
 import org.openhab.binding.petwalk.internal.model.DoorEvent;
 import org.openhab.binding.petwalk.internal.model.PetwalkJson;
@@ -42,7 +41,7 @@ import com.google.gson.JsonParser;
 @NonNullByDefault
 public class PetwalkCloudApi {
 
-    private static final int TIMEOUT_SECONDS = 30;
+    private static final Duration TIMEOUT = Duration.ofSeconds(30);
 
     private final Logger logger = LoggerFactory.getLogger(PetwalkCloudApi.class);
     private final HttpClient httpClient;
@@ -80,20 +79,18 @@ public class PetwalkCloudApi {
     private JsonElement get(String path) throws PetwalkException {
         for (int attempt = 0;; attempt++) {
             CognitoAuthenticator.Tokens tokens = authenticator.getTokens();
-            ContentResponse response;
+            HttpRequest request;
             try {
-                response = httpClient.newRequest(baseUrl + path).method(HttpMethod.GET)
+                request = HttpRequest.newBuilder(URI.create(baseUrl + path)).timeout(TIMEOUT)
                         .header("Authorization", tokens.idToken()).header("UserAccess", tokens.accessToken())
-                        .header("Client-Version", clientVersion).timeout(TIMEOUT_SECONDS, TimeUnit.SECONDS).send();
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new PetwalkException("Interrupted", e);
-            } catch (TimeoutException | ExecutionException e) {
-                throw new PetwalkException("Cannot reach petWALK cloud: " + e.getMessage(), e);
+                        .header("Client-Version", clientVersion).GET().build();
+            } catch (IllegalArgumentException e) {
+                throw new PetwalkException("Invalid cloud request " + path + ": " + e.getMessage(), e);
             }
-            String content = new String(response.getContent(), StandardCharsets.UTF_8);
-            logger.trace("GET {} -> {} {}", path, response.getStatus(), content);
-            int status = response.getStatus();
+            HttpResponse<String> response = PetwalkHttp.send(httpClient, request, "petWALK cloud");
+            String content = response.body();
+            int status = response.statusCode();
+            logger.trace("GET {} -> {} {}", path, status, content);
             if ((status == 401 || status == 403) && attempt == 0) {
                 logger.debug("Cloud rejected tokens for {} (HTTP {}), re-authenticating", path, status);
                 authenticator.invalidate();

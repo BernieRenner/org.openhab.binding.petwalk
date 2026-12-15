@@ -14,23 +14,21 @@ package org.openhab.binding.petwalk.internal;
 
 import static org.openhab.binding.petwalk.internal.PetwalkBindingConstants.*;
 
+import java.net.http.HttpClient;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.websocket.client.WebSocketClient;
 import org.openhab.binding.petwalk.internal.handler.PetwalkDoorHandler;
 import org.openhab.binding.petwalk.internal.handler.PetwalkPetHandler;
-import org.openhab.core.io.net.http.HttpClientFactory;
-import org.openhab.core.io.net.http.WebSocketFactory;
 import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingTypeUID;
 import org.openhab.core.thing.binding.BaseThingHandlerFactory;
 import org.openhab.core.thing.binding.ThingHandler;
 import org.openhab.core.thing.binding.ThingHandlerFactory;
-import org.osgi.service.component.annotations.Activate;
+import org.osgi.service.component.ComponentContext;
 import org.osgi.service.component.annotations.Component;
-import org.osgi.service.component.annotations.Reference;
+import org.osgi.service.component.annotations.Deactivate;
 
 /**
  * Creates the handlers of the petWALK binding.
@@ -41,14 +39,17 @@ import org.osgi.service.component.annotations.Reference;
 @Component(configurationPid = "binding.petwalk", service = ThingHandlerFactory.class)
 public class PetwalkHandlerFactory extends BaseThingHandlerFactory {
 
-    private final HttpClient httpClient;
-    private final WebSocketClient webSocketClient;
+    /**
+     * Shared by all doors for REST, WebSocket and cloud. The JDK client is used instead of the Jetty clients of
+     * openHAB, whose API changed with openHAB 5.3 (Jetty 12).
+     */
+    private final HttpClient httpClient = PetwalkHttp.createClient();
 
-    @Activate
-    public PetwalkHandlerFactory(@Reference HttpClientFactory httpClientFactory,
-            @Reference WebSocketFactory webSocketFactory) {
-        this.httpClient = httpClientFactory.getCommonHttpClient();
-        this.webSocketClient = webSocketFactory.getCommonWebSocketClient();
+    @Override
+    @Deactivate
+    protected void deactivate(ComponentContext componentContext) {
+        super.deactivate(componentContext);
+        httpClient.shutdownNow();
     }
 
     @Override
@@ -60,7 +61,7 @@ public class PetwalkHandlerFactory extends BaseThingHandlerFactory {
     protected @Nullable ThingHandler createHandler(Thing thing) {
         ThingTypeUID thingTypeUID = thing.getThingTypeUID();
         if (THING_TYPE_DOOR.equals(thingTypeUID)) {
-            return new PetwalkDoorHandler((Bridge) thing, httpClient, webSocketClient);
+            return new PetwalkDoorHandler((Bridge) thing, httpClient);
         }
         if (THING_TYPE_PET.equals(thingTypeUID)) {
             return new PetwalkPetHandler(thing);
