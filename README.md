@@ -78,6 +78,8 @@ The binding talks to the door directly. It uses the official local REST API, plu
 
 To update, replace the JAR with the new one.
 
+The binding has its own version numbers (1.0.0, 1.1.0, …). They don't follow openHAB's version; the openHAB version you need is listed under [Requirements](#requirements).
+
 ## Setup
 
 ### 1. Enable the local REST API
@@ -296,7 +298,7 @@ You need JDK 21 and Maven 3.9 or later.
 
 The JAR is written to `target/`. Use `org.openhab.binding.petwalk-<version>.jar`, not the `-sources` JAR.
 
-**Releasing:** push a tag such as `v5.2.0`. GitHub Actions then builds the JAR with that version and attaches it to a new release.
+**Releasing:** push a tag such as `v1.0.0`. GitHub Actions then builds the JAR with that version and attaches it to a new release.
 
 ## Contributing
 

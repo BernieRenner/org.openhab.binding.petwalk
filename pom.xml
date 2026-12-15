@@ -13,7 +13,7 @@
 
   <groupId>org.openhab.addons.bundles</groupId>
   <artifactId>org.openhab.binding.petwalk</artifactId>
-  <version>5.2.0-SNAPSHOT</version>
+  <version>1.0.0-SNAPSHOT</version>
   <packaging>jar</packaging>
 
   <name>openHAB Add-ons :: Bundles :: petWALK Binding</name>

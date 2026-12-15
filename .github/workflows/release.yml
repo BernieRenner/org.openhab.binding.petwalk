@@ -1,4 +1,4 @@
-# Builds the binding when a version tag (e.g. v5.2.0) is pushed and attaches the JAR to a GitHub release.
+# Builds the binding when a version tag (e.g. v1.0.0) is pushed and attaches the JAR to a GitHub release.
 name: Release
 
 on:
